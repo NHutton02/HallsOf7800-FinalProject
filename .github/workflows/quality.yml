@@ -1,12 +1,19 @@
+
 name: Quality
 
 on:
   push:
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  build:
+  testing:
+    name: JUnit and JaCoCo
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Check out the repository
@@ -19,7 +26,79 @@ jobs:
           java-version: '17'
           cache: maven
 
-      - name: Build and run the tests
+      - name: Build and run automated tests
         run: ./mvnw -B clean test
 
-      # Additional steps can be added here.
+      - name: Upload JUnit test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-reports
+          path: target/surefire-reports/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload JaCoCo coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-reports
+          path: target/site/jacoco/
+          if-no-files-found: error
+          retention-days: 30
+
+  mutation-testing:
+    name: PIT Mutation Testing
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Execute PIT mutation testing
+        run: ./mvnw -B test-compile org.pitest:pitest-maven:mutationCoverage
+
+      - name: Upload PIT mutation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pit-reports
+          path: target/pit-reports/
+          if-no-files-found: error
+          retention-days: 30
+
+  static-analysis:
+    name: SpotBugs Static Analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Execute SpotBugs static analysis
+        run: ./mvnw -B compile spotbugs:spotbugs
+
+      - name: Upload SpotBugs reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spotbugs-reports
+          path: target/spotbugs*
+          if-no-files-found: error
+          retention-days: 30
