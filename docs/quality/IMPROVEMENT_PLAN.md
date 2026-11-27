@@ -1,12 +1,13 @@
 # Task 3: Prioritize and Plan Quality Improvements
 
-**Status:** Planning only
+**Status:** Planning phase complete; implementation pending
 
 ## Purpose and scope
 
 This document defines the prioritized engineering backlog for the COSC 442 project. It is based on
-the initial quality baseline, existing project documentation, source-code evidence, beta-user reports,
-existing automated tests, and SpotBugs findings.
+the [initial quality baseline](BASELINE.md), the [Task 2 quality engineering workflow](WORKFLOW.md),
+existing project documentation, source-code evidence, beta-user reports, existing automated tests,
+and SpotBugs findings.
 
 Implementation, test, dependency, Issue, commit, push, and quality-analysis work remains outside this
 planning task. The initial quality baseline must be preserved for later comparison.
@@ -119,9 +120,9 @@ The Shrine Altars requirements, verified directly against `FEATURES.md`, are:
 8. Look mode reports remaining charges or dormancy. Existing seeds generate unchanged content, and
    records that never drop on a shrine replay exactly as before.
 
-The Easter egg is original: exact character name `JUnit` displays
-`Welcome, JUnit. May all your assertions pass.` It must not alter RNG consumption, statistics,
-turns, inventory, or ordinary gameplay.
+The JUnit Easter egg is an original project design decision, not a product-owner requirement. The
+exact character name `JUnit` displays `Welcome, JUnit. May all your assertions pass.` It must not
+alter RNG consumption, statistics, turns, inventory, or ordinary gameplay.
 
 ## Planning identifiers
 
@@ -130,11 +131,33 @@ turns, inventory, or ordinary gameplay.
 - C1-C5: five reported beta-user defect investigations/fixes
 - D1-D2: Shrine Altars and JUnit Easter egg
 
-GitHub Issue references remain placeholders: `[Issue TBD]`.
+All planning work is linked to the actual GitHub Issues created for Task 3.
+
+## GitHub Issue references
+
+| Planning identifier | GitHub Issue |
+|---|---|
+| A1 | #2 |
+| B1 | #3 |
+| B2 | #4 |
+| B3 | #5 |
+| B4 | #6 |
+| B5 | #7 |
+| B6 | #8 |
+| B7 | #9 |
+| C1 | #10 |
+| C2 | #11 |
+| C3 | #12 |
+| C4 | #13 |
+| C5 | #14 |
+| D1 | #15 |
+| D2 | #16 |
 
 ## 15-item engineering backlog
 
 ### A1 - Integrate jqwik property-based testing
+
+**GitHub Issue:** #2
 
 **Assignment task:** Task 4 - Investigate and Integrate a New Software Quality Assurance Tool or Technique
 
@@ -171,6 +194,8 @@ and CI report preservation.
 
 ### B1 - Expand inventory and item-management testing
 
+**GitHub Issue:** #3
+
 **Assignment task:** Task 5 - Improve Overall Software Quality
 
 **Priority:** High.
@@ -202,6 +227,8 @@ quantities, and targeted PIT mutations are detected.
 
 ### B2 - Expand combat and status-effect testing
 
+**GitHub Issue:** #4
+
 **Assignment task:** Task 5 - Improve Overall Software Quality
 
 **Priority:** High.
@@ -230,6 +257,8 @@ duration/magnitude, and defender state. No test depends only on method completio
 ---
 
 ### B3 - Strengthen game engine, command, and turn-scheduling testing
+
+**GitHub Issue:** #5
 
 **Assignment task:** Task 5 - Improve Overall Software Quality
 
@@ -262,6 +291,8 @@ unintended state changes; deterministic scheduling and floor transitions are pre
 
 ### B4 - Add persistence and deterministic replay testing
 
+**GitHub Issue:** #6
+
 **Assignment task:** Task 5 - Improve Overall Software Quality
 
 **Priority:** Critical.
@@ -293,6 +324,8 @@ PIT on parse/application branches, and full-suite regression.
 
 ### B5 - Add procedural-generation testing
 
+**GitHub Issue:** #7
+
 **Assignment task:** Task 5 - Improve Overall Software Quality
 
 **Priority:** High.
@@ -323,6 +356,8 @@ existing seeds.
 
 ### B6 - Add quest and progression testing
 
+**GitHub Issue:** #8
+
 **Assignment task:** Task 5 - Improve Overall Software Quality
 
 **Priority:** High.
@@ -352,6 +387,8 @@ progress and score arithmetic match rules; repeated runs do not duplicate or los
 ---
 
 ### B7 - Investigate static analysis, encapsulation, and maintainability findings
+
+**GitHub Issue:** #9
 
 **Assignment task:** Task 5 - Improve Overall Software Quality
 
@@ -386,6 +423,8 @@ remain documented.
 
 ### C1 - Fix replay corruption during stunned or snared turns
 
+**GitHub Issue:** #10
+
 **Assignment task:** Task 6 - Resolve Reported and Discovered Defects
 
 **Priority:** Critical.
@@ -419,6 +458,8 @@ PIT around turn and effect branches.
 
 ### C2 - Prevent trapdoors from bypassing guardians
 
+**GitHub Issue:** #11
+
 **Assignment task:** Task 6 - Resolve Reported and Discovered Defects
 
 **Priority:** High.
@@ -450,6 +491,8 @@ and PIT around guardian/transition conditions.
 
 ### C3 - Make shop purchases atomic
 
+**GitHub Issue:** #12
+
 **Assignment task:** Task 6 - Resolve Reported and Discovered Defects
 
 **Priority:** High.
@@ -480,6 +523,8 @@ insufficient-gold test, and PIT.
 
 ### C4 - Count quest item quantities instead of stacks
 
+**GitHub Issue:** #13
+
 **Assignment task:** Task 6 - Resolve Reported and Discovered Defects
 
 **Priority:** High.
@@ -508,6 +553,8 @@ pickup/drop/split and replay preserve the same totals.
 ---
 
 ### C5 - Prevent poison after complete shield absorption
+
+**GitHub Issue:** #14
 
 **Assignment task:** Task 6 - Resolve Reported and Discovered Defects
 
@@ -542,6 +589,8 @@ PIT, and replay smoke test.
 
 ### D1 - Implement Shrine Altars
 
+**GitHub Issue:** #15
+
 **Assignment task:** Task 7 - Implement a Product Feature and Easter Egg
 
 **Priority:** High.
@@ -573,6 +622,8 @@ fixed-seed generation comparison, full suite, PIT, and SpotBugs.
 ---
 
 ### D2 - Implement JUnit character-name Easter egg
+
+**GitHub Issue:** #16
 
 **Assignment task:** Task 7 - Implement a Product Feature and Easter Egg
 
@@ -640,4 +691,4 @@ excluded or suppressed merely to improve a report.
 - Property tests must be controlled, repeatable, and appropriately shrinkable.
 - Shrine Altars must not change existing seed/dungeon generation or unaffected replay sequences.
 - UI/audio testability remains secondary to core gameplay reliability.
-- GitHub Issue numbers must not be invented and are not assigned here.
+- All 15 GitHub Issue references are documented above and no Issue numbers are invented.
