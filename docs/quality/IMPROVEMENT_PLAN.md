@@ -1,16 +1,22 @@
 # Task 3: Prioritize and Plan Quality Improvements
 
-**Status:** Planning phase complete; implementation pending
+**Status:** Original planning phase complete; Task 4 and the C6 correction are locally implemented
+and verified; GitHub Actions verification remains pending.
+
+**Post-plan update:** C6 was independently discovered through Task 4 property testing and added
+as a separate Issue #17 work item after the original 15-item backlog was established. The original
+backlog identifiers and priorities remain unchanged.
 
 ## Purpose and scope
 
-This document defines the prioritized engineering backlog for the COSC 442 project. It is based on
-the [initial quality baseline](BASELINE.md), the [Task 2 quality engineering workflow](WORKFLOW.md),
+This document defines the original prioritized engineering backlog for the COSC 442 project. It is
+based on the [initial quality baseline](BASELINE.md), the [Task 2 quality engineering workflow](WORKFLOW.md),
 existing project documentation, source-code evidence, beta-user reports, existing automated tests,
 and SpotBugs findings.
 
-Implementation, test, dependency, Issue, commit, push, and quality-analysis work remains outside this
-planning task. The initial quality baseline must be preserved for later comparison.
+The original planning phase established the 15-item backlog and its acceptance criteria. The initial
+quality baseline remains preserved for comparison. Subsequent implementation status and the additional
+C6 work item are recorded separately below.
 
 ## Initial quality baseline
 
@@ -96,11 +102,11 @@ related work, not full blocking dependencies.
 
 ## Selected additional SQA technique
 
-**jqwik property-based testing** is planned for Task 4. A1 establishes jqwik integration as the first
-post-Task-3 implementation phase, introduces a small controlled set of properties, and demonstrates
-shrinking. Task 5 expands property coverage across inventory, generation, replay, combat, and quest
-invariants. Properties should use fixed or controlled seeds and not depend on discovering an actual
-application defect.
+**jqwik property-based testing** was introduced during Task 4 as the first post-Task-3
+implementation phase. A1 established jqwik integration, application-specific properties, and a
+controlled shrinking demonstration. Task 5 can expand property coverage across inventory,
+generation, replay, combat, and quest invariants. Properties should use fixed or controlled seeds
+and should not depend on discovering an application defect.
 
 ## Selected product feature and Easter egg
 
@@ -131,7 +137,8 @@ alter RNG consumption, statistics, turns, inventory, or ordinary gameplay.
 - C1-C5: five reported beta-user defect investigations/fixes
 - D1-D2: Shrine Altars and JUnit Easter egg
 
-All planning work is linked to the actual GitHub Issues created for Task 3.
+All original 15 planning items are linked to the actual GitHub Issues created for Task 3. C6 is
+documented separately as a post-plan addition with its actual Issue reference.
 
 ## GitHub Issue references
 
@@ -152,6 +159,13 @@ All planning work is linked to the actual GitHub Issues created for Task 3.
 | C5 | #14 |
 | D1 | #15 |
 | D2 | #16 |
+
+The following independently discovered Issue was added after the original 15-item backlog and
+does not replace or renumber any original item:
+
+| Additional identifier | GitHub Issue |
+|---|---|
+| C6 | [#17](https://github.com/NHutton02/HallsOf7800-FinalProject/issues/17) |
 
 ## 15-item engineering backlog
 
@@ -692,3 +706,26 @@ excluded or suppressed merely to improve a report.
 - Shrine Altars must not change existing seed/dungeon generation or unaffected replay sequences.
 - UI/audio testability remains secondary to core gameplay reliability.
 - All 15 GitHub Issue references are documented above and no Issue numbers are invented.
+
+## Additional independently discovered work: C6
+
+### C6 - Prevent trapdoor generation on forbidden boss floors
+
+**GitHub Issue:** [#17](https://github.com/NHutton02/HallsOf7800-FinalProject/issues/17)
+
+**Discovery:** The Task 4 `generatedObjectsSatisfyPlacementConstraints` property found a trapdoor
+on a boss floor. The original counterexample was run seed 4, depth 3, position `(49,25)`; jqwik
+shrunk it in two steps to run seed 3, depth 6, position `(33,31)`.
+
+**Root cause:** `TrapPlacer.tableFor()` excluded a boss on the next floor but did not exclude a
+boss on the current floor.
+
+**Resolution and verification:** `TrapPlacer` now excludes trapdoors on current boss floors while
+preserving the next-boss-floor exclusion and the depth-9 exclusion above the Sanctum. Eleven
+parameterized regression cases cover both reported counterexamples, all restricted depths, and
+seeded trapdoor placements on eligible depths 1, 4, and 7. The generation property and complete
+local regression suite pass. PIT and SpotBugs have completed locally. GitHub Actions verification
+remains pending until the changes are pushed and the workflow is run.
+
+**Scope distinction:** C6 concerns trapdoor generation placement. It does not resolve C2, which
+concerns a trapdoor bypassing a living guardian during play.

@@ -15,3 +15,6 @@ bin/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# jqwik local failure reproduction database
+.jqwik-database
