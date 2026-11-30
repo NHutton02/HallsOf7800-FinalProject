@@ -15,7 +15,8 @@ import java.util.List;
 /**
  * Hides traps on a generated floor: on plain floor tiles in corridors and ordinary rooms, never in
  * the entrance room or within {@link #SAFE_RADIUS} tiles of the arrival point, and never on
- * stairs. Trapdoors never appear on boss floors or the floor above the Sanctum.
+ * stairs. Trapdoors never appear on boss floors, the floor immediately before a boss floor, or
+ * the floor above the Sanctum.
  */
 public class TrapPlacer {
 
@@ -35,14 +36,18 @@ public class TrapPlacer {
      * @return trap types weighted for that depth
      */
     public static WeightedTable<Trap.Type> tableFor(int depth) {
+        boolean bossOnThisFloor = ResidentPlacer.bossFor(depth) != null;
         boolean bossBelow = ResidentPlacer.bossFor(depth + 1) != null;
+        boolean trapdoorsAllowed = !bossOnThisFloor
+                && !bossBelow
+                && depth < GameRules.FINAL_DEPTH - 1;
         return new WeightedTable<Trap.Type>()
                 .add(Trap.Type.SPIKE, 30)
                 .add(Trap.Type.POISON_NEEDLE, depth >= 2 ? 20 : 0)
                 .add(Trap.Type.FLAME_VENT, depth >= 4 ? 15 : 0)
                 .add(Trap.Type.ALARM, 10)
                 .add(Trap.Type.TELEPORTER, depth >= 3 ? 10 : 0)
-                .add(Trap.Type.TRAPDOOR, !bossBelow && depth < GameRules.FINAL_DEPTH - 1 ? 8 : 0)
+                .add(Trap.Type.TRAPDOOR, trapdoorsAllowed ? 8 : 0)
                 .add(Trap.Type.SNARE, 10);
     }
 
