@@ -35,6 +35,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import net.jqwik.api.Arbitraries;
 import net.jqwik.api.Arbitrary;
+import net.jqwik.api.Example;
 import net.jqwik.api.ForAll;
 import net.jqwik.api.Provide;
 import net.jqwik.api.Property;
@@ -96,6 +97,38 @@ class ReplayPropertyTest {
                     "replay must record exactly the requested action prefix");
             assertEquals(snapshots.get(prefixLength), stateOf(replayedPrefix),
                     "replayed state must match the original after " + prefixLength + " recorded actions");
+        }
+    }
+
+    @Example
+    void seededFloorTransitionsReplayAtEachRecordedPrefix() {
+        List<String> actions = List.of(
+                "M:NORTH_EAST", "M:NORTH_EAST", "M:NORTH_EAST", "M:EAST",
+                "M:NORTH_EAST", "M:NORTH_EAST", "M:NORTH_EAST", "M:NORTH_EAST",
+                "M:EAST", "M:EAST", "M:EAST", "M:EAST", "M:EAST",
+                "S:D", "S:U", "S:D");
+        GameSession original = newGame(61L, "Ada", Difficulty.GRADUATE);
+        List<StateSnapshot> snapshots = new ArrayList<>();
+        snapshots.add(stateOf(original));
+
+        for (String token : actions) {
+            Command command = CommandCodec.decode(token);
+            assertNotNull(command, "floor-transition token must decode as a timed command");
+            assertTrue(original.submit(command).performed(), "fixed-seed action must be accepted: " + token);
+            snapshots.add(stateOf(original));
+        }
+
+        RunRecord record = RunRecord.of(original);
+        assertEquals(actions, record.actions());
+        assertEquals(1, original.depth());
+        assertEquals(Set.of(0, 1), original.visitedDepths());
+
+        for (int prefixLength : List.of(0, 13, 14, 15, 16)) {
+            GameSession replayedPrefix = ReplayRunner.replay(record, prefixLength);
+
+            assertEquals(record.actions().subList(0, prefixLength), replayedPrefix.recording());
+            assertEquals(snapshots.get(prefixLength), stateOf(replayedPrefix),
+                    "floor-transition replay must match after prefix " + prefixLength);
         }
     }
 
@@ -167,12 +200,13 @@ class ReplayPropertyTest {
         return actions.stream().map(RecordedAction::token).toList();
     }
 
-    private static StateSnapshot stateOf(GameSession session) {
+    static StateSnapshot stateOf(GameSession session) {
         Player player = session.player();
         Identification identification = session.identification();
         RunStats stats = session.stats();
         return new StateSnapshot(
                 session.turn(),
+                session.scheduler().now(),
                 session.depth(),
                 session.phase(),
                 player.position(),
@@ -323,8 +357,9 @@ class ReplayPropertyTest {
             int prefixLength) {
     }
 
-    private record StateSnapshot(
+    record StateSnapshot(
             int turn,
+            long schedulerTime,
             int depth,
             GamePhase phase,
             Position playerPosition,
