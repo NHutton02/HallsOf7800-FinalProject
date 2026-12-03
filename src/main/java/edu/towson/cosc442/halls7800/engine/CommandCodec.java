@@ -37,7 +37,11 @@ public final class CommandCodec {
                 case "W" -> new WaitCommand();
                 case "F" -> new SearchCommand();
                 case "G" -> new PickUpCommand();
-                case "S" -> "D".equals(arg) ? StairsCommand.descend() : StairsCommand.ascend();
+                case "S" -> switch (arg) {
+                    case "D" -> StairsCommand.descend();
+                    case "U" -> StairsCommand.ascend();
+                    default -> throw new IllegalArgumentException("Invalid staircase direction");
+                };
                 case "X" -> new CloseDoorCommand("*".equals(arg) ? null : Direction.valueOf(arg));
                 case "R" -> new DropCommand(Integer.parseInt(arg));
                 case "U" -> new UseItemCommand(Integer.parseInt(arg));
