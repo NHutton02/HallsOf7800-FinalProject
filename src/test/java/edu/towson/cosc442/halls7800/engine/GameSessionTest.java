@@ -139,6 +139,7 @@ class GameSessionTest {
     void stunnedSubmissionsSuppressTheRequestedActionWhileTurnsAndEffectsAdvance() {
         CountingActor actor = new CountingActor(100);
         game.scheduler().add(actor, 1);
+        int recordingStart = game.recording().size();
         game.player().applyEffect(EffectType.STUNNED, 2, 0);
         Position start = game.player().position();
 
@@ -158,12 +159,16 @@ class GameSessionTest {
         assertEquals(2, game.turn());
         assertFalse(game.player().effects().has(EffectType.STUNNED));
         assertEquals(2, actor.actions);
+        assertEquals(List.of("M:EAST", "M:EAST"),
+                game.recording().subList(recordingStart, game.recording().size()));
 
         CommandResult afterStun = game.submit(new MoveCommand(Direction.EAST));
 
         assertTrue(afterStun.performed());
         assertEquals(new Position(2, 1), game.player().position());
         assertEquals(3, game.turn());
+        assertEquals(List.of("M:EAST", "M:EAST", "M:EAST"),
+                game.recording().subList(recordingStart, game.recording().size()));
     }
 
     @Test
