@@ -7,22 +7,34 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import edu.towson.cosc442.halls7800.engine.Command;
 import edu.towson.cosc442.halls7800.engine.CommandCodec;
 import edu.towson.cosc442.halls7800.engine.Difficulty;
+import edu.towson.cosc442.halls7800.engine.DropCommand;
 import edu.towson.cosc442.halls7800.engine.FloorContents;
 import edu.towson.cosc442.halls7800.engine.FloorSource;
+import edu.towson.cosc442.halls7800.engine.GamePhase;
 import edu.towson.cosc442.halls7800.engine.GameSession;
 import edu.towson.cosc442.halls7800.engine.MoveCommand;
 import edu.towson.cosc442.halls7800.engine.PickUpCommand;
-import edu.towson.cosc442.halls7800.engine.DropCommand;
 import edu.towson.cosc442.halls7800.engine.StairsCommand;
 import edu.towson.cosc442.halls7800.gen.FixedFloorSource;
 import edu.towson.cosc442.halls7800.gen.GameFactory;
+import edu.towson.cosc442.halls7800.item.Armor;
+import edu.towson.cosc442.halls7800.item.Item;
+import edu.towson.cosc442.halls7800.item.Potion;
 import edu.towson.cosc442.halls7800.item.Scroll;
-import edu.towson.cosc442.halls7800.world.Floor;
+import edu.towson.cosc442.halls7800.item.Weapon;
 import edu.towson.cosc442.halls7800.world.Direction;
+import edu.towson.cosc442.halls7800.world.Floor;
 import edu.towson.cosc442.halls7800.world.Position;
 import edu.towson.cosc442.halls7800.world.Terrain;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -118,6 +130,156 @@ class ShrineAltarReplayTest {
         for (Position altar : altars) {
             assertEquals(3, replayed.contents().altarChargesAt(altar));
         }
+    }
+
+    @Test
+    void proceduralShrineUseSavesAndReconstructsThroughProductionReplayRunner() {
+        Scenario scenario = playProceduralShrineUse();
+        GameSession original = scenario.session();
+        Item identifiedItem = scenario.item();
+        Position altar = scenario.altar();
+
+        assertEquals(1, original.depth());
+        assertEquals(altar, original.player().position());
+        assertTrue(original.identification().isIdentified(identifiedItem));
+        assertEquals(2, original.contents().altarChargesAt(altar));
+        assertTrue(original.contents().itemsAt(altar).contains(identifiedItem));
+
+        SaveStore store = new SaveStore(temporaryDirectory.resolve("procedural-shrine-saves"));
+        store.saveRun(RunRecord.of(original));
+        RunRecord saved = store.loadRun().orElseThrow();
+        GameSession replayed = ReplayRunner.replay(saved);
+
+        assertEquals(original.recording(), saved.actions());
+        assertEquals(1L, saved.actions().stream().filter(token -> token.startsWith("R:")).count());
+        assertEquals(ReplayPropertyTest.stateOf(original), ReplayPropertyTest.stateOf(replayed));
+        assertEquals(altar, replayed.player().position());
+        assertEquals(original.contents().altarChargesAt(altar), replayed.contents().altarChargesAt(altar));
+        assertEquals(floorItemNames(original, altar), floorItemNames(replayed, altar));
+        assertTrue(replayed.identification().isIdentified(
+                replayed.contents().itemsAt(altar).get(0)));
+    }
+
+    private static Scenario playProceduralShrineUse() {
+        for (long seed = 0; seed < 100; seed++) {
+            GameSession session = GameFactory.newGame(seed, "Ada", Difficulty.FRESHMAN);
+            if (!navigateTo(session, session.floor().exit())
+                    || !session.submit(StairsCommand.descend()).performed()
+                    || session.depth() != 1) {
+                continue;
+            }
+            List<Position> altars = session.floor().positionsOf(Terrain.ALTAR);
+            if (altars.isEmpty()) {
+                continue;
+            }
+            Position altar = altars.get(0);
+            List<ItemLocation> candidates = new ArrayList<>();
+            for (Map.Entry<Position, List<Item>> pile : session.contents().piles().entrySet()) {
+                for (Item item : pile.getValue()) {
+                    if (isIdentifiable(item)
+                            && !session.identification().isIdentified(item)
+                            && session.player().inventory().items().stream()
+                                    .noneMatch(carried -> sameKind(carried, item))) {
+                        candidates.add(new ItemLocation(pile.getKey(), item));
+                    }
+                }
+            }
+            candidates.sort(Comparator.comparingInt(
+                    candidate -> candidate.position().distanceTo(altar)));
+
+            for (ItemLocation candidate : candidates) {
+                if (!navigateTo(session, candidate.position())
+                        || !session.submit(new PickUpCommand()).performed()
+                        || !session.player().inventory().contains(candidate.item())
+                        || !navigateTo(session, altar)) {
+                    break;
+                }
+                int slot = session.player().inventory().indexOf(candidate.item());
+                if (slot < 0 || !session.submit(new DropCommand(slot)).performed()) {
+                    break;
+                }
+                if (session.identification().isIdentified(candidate.item())
+                        && session.contents().altarChargesAt(altar) == 2
+                        && session.contents().itemsAt(altar).contains(candidate.item())) {
+                    return new Scenario(session, altar, candidate.item());
+                }
+                break;
+            }
+        }
+        throw new AssertionError("no bounded procedural run completed a recorded shrine identification");
+    }
+
+    private static boolean navigateTo(GameSession session, Position target) {
+        for (int step = 0; step < 200; step++) {
+            if (session.phase() != GamePhase.PLAYING) {
+                return false;
+            }
+            if (session.player().position().equals(target)) {
+                return true;
+            }
+            Direction direction = firstSafeStep(session, target);
+            if (direction == null) {
+                return false;
+            }
+            session.submit(new MoveCommand(direction));
+        }
+        return false;
+    }
+
+    private static Direction firstSafeStep(GameSession session, Position target) {
+        Position start = session.player().position();
+        ArrayDeque<Position> queue = new ArrayDeque<>();
+        Map<Position, Direction> firstDirections = new HashMap<>();
+        Set<Position> visited = new HashSet<>();
+        queue.add(start);
+        visited.add(start);
+
+        while (!queue.isEmpty()) {
+            Position current = queue.removeFirst();
+            if (current.equals(target)) {
+                break;
+            }
+            for (Direction direction : Direction.values()) {
+                Position next = current.step(direction);
+                if (!session.floor().canStep(current, direction, true)
+                        || !visited.add(next)
+                        || session.contents().trapAt(next) != null
+                        || (!next.equals(target)
+                                && (session.monsterAt(next) != null || session.npcAt(next) != null))) {
+                    continue;
+                }
+                firstDirections.put(next, current.equals(start) ? direction : firstDirections.get(current));
+                queue.addLast(next);
+            }
+        }
+        return visited.contains(target) ? firstDirections.get(target) : null;
+    }
+
+    private static boolean isIdentifiable(Item item) {
+        return item instanceof Weapon || item instanceof Armor
+                || item instanceof Potion || item instanceof Scroll;
+    }
+
+    private static boolean sameKind(Item first, Item second) {
+        if (first instanceof Weapon weapon && second instanceof Weapon other) {
+            return weapon.kind() == other.kind();
+        }
+        if (first instanceof Armor armor && second instanceof Armor other) {
+            return armor.kind() == other.kind();
+        }
+        if (first instanceof Potion potion && second instanceof Potion other) {
+            return potion.kind() == other.kind();
+        }
+        if (first instanceof Scroll scroll && second instanceof Scroll other) {
+            return scroll.kind() == other.kind();
+        }
+        return false;
+    }
+
+    private record ItemLocation(Position position, Item item) {
+    }
+
+    private record Scenario(GameSession session, Position altar, Item item) {
     }
 
     private static void submit(GameSession session, Command command) {
