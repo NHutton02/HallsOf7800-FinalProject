@@ -55,6 +55,8 @@ import java.util.TreeMap;
  */
 public class GameSession {
 
+    private static final String JUNIT_WELCOME = "Welcome, JUnit. May all your assertions pass.";
+
     private final long seed;
     private final FloorSource floorSource;
     private final Map<Integer, Floor> floors = new TreeMap<>();
@@ -120,6 +122,9 @@ public class GameSession {
         scheduleMonstersOnCurrentFloor();
         refreshVisibility();
         message(floorSource.welcomeMessage());
+        if (!floorSource.isTutorial() && "JUnit".equals(player.name())) {
+            message(JUNIT_WELCOME);
+        }
     }
 
     /**
@@ -742,8 +747,35 @@ public class GameSession {
         }
         Floor created = floorSource.createFloor(depth);
         floors.put(depth, created);
-        contentsByDepth.put(depth, floorSource.populate(created));
+        FloorContents contents = floorSource.populate(created);
+        contents.initializeShrineAltars(created);
+        contentsByDepth.put(depth, contents);
         return created;
+    }
+
+    /**
+     * @param position a position on the current floor
+     * @return whether it is a powered shrine altar
+     */
+    boolean hasPoweredAltarAt(Position position) {
+        return contents().hasPoweredAltarAt(position);
+    }
+
+    /**
+     * @param position a position on the current floor
+     * @return remaining charges at the altar, or 0 if it is inert
+     */
+    int altarChargesAt(Position position) {
+        return contents().altarChargesAt(position);
+    }
+
+    /**
+     * @param position a powered altar position
+     * @param amount the number of charges to consume
+     * @return whether the charges were consumed
+     */
+    boolean consumeAltarCharges(Position position, int amount) {
+        return contents().consumeAltarCharges(position, amount);
     }
 
     /** @return an ASCII picture of the explored part of the current floor */

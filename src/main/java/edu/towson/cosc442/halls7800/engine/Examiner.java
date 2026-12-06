@@ -9,6 +9,7 @@ import edu.towson.cosc442.halls7800.entity.Player;
 import edu.towson.cosc442.halls7800.item.Item;
 import edu.towson.cosc442.halls7800.world.FloorView;
 import edu.towson.cosc442.halls7800.world.Position;
+import edu.towson.cosc442.halls7800.world.Terrain;
 import edu.towson.cosc442.halls7800.world.Trap;
 import java.util.ArrayList;
 import java.util.List;
@@ -35,7 +36,8 @@ public final class Examiner {
             return "You haven't seen that spot.";
         }
         if (!floor.isVisible(p)) {
-            return "You remember " + withArticle(floor.terrainAt(p).appearance().description()) + " there.";
+            String remembered = "You remember " + withArticle(floor.terrainAt(p).appearance().description()) + " there.";
+            return floor.terrainAt(p) == Terrain.ALTAR ? remembered + " " + altarStatus(session, p) : remembered;
         }
         List<String> parts = new ArrayList<>();
         Player player = session.player();
@@ -59,6 +61,9 @@ public final class Examiner {
         if (session.contents().fireAt(p) > 0) {
             parts.add("Flames are burning here!");
         }
+        if (floor.terrainAt(p) == Terrain.ALTAR) {
+            parts.add(altarStatus(session, p));
+        }
         Trap trap = session.contents().trapAt(p);
         if (trap != null && !trap.isHidden()) {
             parts.add("There is " + withArticle(trap.type().displayName()) + " here.");
@@ -73,6 +78,15 @@ public final class Examiner {
         }
         parts.add("Terrain: " + floor.terrainAt(p).appearance().description() + ".");
         return String.join(" ", parts);
+    }
+
+    private static String altarStatus(GameSession session, Position position) {
+        if (!session.hasPoweredAltarAt(position)) {
+            return "The altar is inert.";
+        }
+        int charges = session.altarChargesAt(position);
+        return charges == 0 ? "The altar is dormant."
+                : "The altar has " + charges + (charges == 1 ? " charge remaining." : " charges remaining.");
     }
 
     /**

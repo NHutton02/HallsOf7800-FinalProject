@@ -160,6 +160,9 @@ public class TitleScreen implements Screen {
 
     private void choose() {
         String chosenName = name.isBlank() ? "Adventurer" : name.trim();
+        if (selected == 0 && chosenName.equals("JUnit") && !name.equals(chosenName)) {
+            chosenName = name;
+        }
         switch (selected) {
             case 0 -> actions.newGame(chosenName, difficulty);
             case 1 -> actions.tutorial(chosenName);

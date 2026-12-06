@@ -3,7 +3,9 @@ package edu.towson.cosc442.halls7800.engine;
 import edu.towson.cosc442.halls7800.entity.Monster;
 import edu.towson.cosc442.halls7800.entity.Npc;
 import edu.towson.cosc442.halls7800.item.Item;
+import edu.towson.cosc442.halls7800.world.Floor;
 import edu.towson.cosc442.halls7800.world.Position;
+import edu.towson.cosc442.halls7800.world.Terrain;
 import edu.towson.cosc442.halls7800.world.Trap;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -23,6 +25,56 @@ public class FloorContents {
     private final Map<Position, Trap> traps = new LinkedHashMap<>();
     private final List<Npc> npcs = new ArrayList<>();
     private final Map<Position, Integer> fires = new LinkedHashMap<>();
+    private final Map<Position, Integer> altarCharges = new LinkedHashMap<>();
+
+    /**
+     * Initializes each shrine altar on a dungeon floor with its starting power.
+     *
+     * @param floor the floor whose contents are being initialized
+     */
+    public void initializeShrineAltars(Floor floor) {
+        if (floor.depth() < 1 || floor.depth() > 9) {
+            return;
+        }
+        for (Position altar : floor.positionsOf(Terrain.ALTAR)) {
+            altarCharges.putIfAbsent(altar, 3);
+        }
+    }
+
+    /**
+     * @param position a position on this floor
+     * @return whether that position is a powered shrine altar
+     */
+    public boolean hasPoweredAltarAt(Position position) {
+        return altarCharges.containsKey(position);
+    }
+
+    /**
+     * @param position a powered altar position
+     * @return the altar's remaining charges, or 0 if it is not powered
+     */
+    public int altarChargesAt(Position position) {
+        return altarCharges.getOrDefault(position, 0);
+    }
+
+    /**
+     * Consumes altar charges when enough remain.
+     *
+     * @param position a powered altar position
+     * @param amount the number of charges to consume
+     * @return whether the charges were consumed
+     */
+    public boolean consumeAltarCharges(Position position, int amount) {
+        if (amount < 1) {
+            throw new IllegalArgumentException("amount must be positive");
+        }
+        int remaining = altarChargesAt(position);
+        if (!hasPoweredAltarAt(position) || remaining < amount) {
+            return false;
+        }
+        altarCharges.put(position, remaining - amount);
+        return true;
+    }
 
     /** @return the monsters, in the order they were added */
     public List<Monster> monsters() {

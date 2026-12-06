@@ -3,6 +3,7 @@ package edu.towson.cosc442.halls7800.engine;
 import edu.towson.cosc442.halls7800.entity.Player;
 import edu.towson.cosc442.halls7800.item.EquippableItem;
 import edu.towson.cosc442.halls7800.item.Item;
+import edu.towson.cosc442.halls7800.world.Position;
 
 /**
  * Drops a whole stack from the pack onto the floor. Equipped items are unequipped first, unless
@@ -37,7 +38,38 @@ public record DropCommand(int slot) implements Command {
         }
         String description = session.describe(item);
         player.inventory().remove(item, item.quantity());
-        session.placeItem(player.position(), item);
-        return CommandResult.acted(player.actionCost(), "You drop " + description + ".");
+        Position position = player.position();
+        session.placeItem(position, item);
+        String message = "You drop " + description + ".";
+        String altarMessage = useAltar(session, position, item);
+        if (altarMessage != null) {
+            message += " " + altarMessage;
+        }
+        return CommandResult.acted(player.actionCost(), message);
+    }
+
+    private static String useAltar(GameSession session, Position position, Item item) {
+        if (!session.hasPoweredAltarAt(position) || session.altarChargesAt(position) == 0) {
+            return null;
+        }
+        if (!session.identification().isIdentified(item)) {
+            if (!session.consumeAltarCharges(position, 1)) {
+                return null;
+            }
+            session.identification().identify(item);
+            if (item instanceof EquippableItem equipment) {
+                return "The altar reveals " + equipment.name(session.identification()) + "; it is "
+                        + (equipment.isCursed() ? "cursed." : "not cursed.");
+            }
+            return "The altar identifies " + session.describe(item) + ".";
+        }
+        if (item instanceof EquippableItem equipment && equipment.isCursed()
+                && session.altarChargesAt(position) >= 2
+                && session.consumeAltarCharges(position, 2)) {
+            equipment.removeCurse();
+            return "The altar lifts the curse from " + equipment.name(session.identification())
+                    + " and sets its upgrade to +0.";
+        }
+        return null;
     }
 }
