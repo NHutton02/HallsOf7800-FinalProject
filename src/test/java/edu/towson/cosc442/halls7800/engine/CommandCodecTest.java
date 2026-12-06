@@ -48,6 +48,14 @@ class CommandCodecTest {
         assertThrows(IllegalArgumentException.class, () -> CommandCodec.decode(token));
     }
 
+    @Test
+    void decodingNullTokenReportsMalformedInput() {
+        IllegalArgumentException exception =
+                assertThrows(IllegalArgumentException.class, () -> CommandCodec.decode(null));
+
+        assertEquals("Malformed token 'null'", exception.getMessage());
+    }
+
     private static Stream<Arguments> timedCommandTokens() {
         Stream<Arguments> fixedTokens = Stream.of(
                 Arguments.of("W", WaitCommand.class, ""),
@@ -83,9 +91,13 @@ class CommandCodecTest {
                 Arguments.of("S:NOT_A_DIRECTION"),
                 Arguments.of("S:D:EXTRA"),
                 Arguments.of("S:U:EXTRA"),
+                Arguments.of("X"),
                 Arguments.of("X:NOT_A_DIRECTION"),
+                Arguments.of("R"),
                 Arguments.of("R:not-a-number"),
+                Arguments.of("U"),
                 Arguments.of("U:"),
+                Arguments.of("T"),
                 Arguments.of("T:not-a-number"),
                 Arguments.of("UNKNOWN"));
     }
