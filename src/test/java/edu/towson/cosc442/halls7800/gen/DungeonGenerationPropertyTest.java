@@ -52,6 +52,7 @@ class DungeonGenerationPropertyTest {
         assertEquals(Terrain.STAIRS_UP, floor.terrainAt(floor.entrance()));
         assertEquals(Terrain.STAIRS_DOWN, floor.terrainAt(floor.exit()));
         assertClosedBoundary(floor);
+        assertRoomBoundsAndSeparation(floor);
 
         Set<Position> reachable = reachableFrom(floor, floor.entrance());
         assertTrue(reachable.contains(floor.exit()), "exit must be reachable from the entrance");
@@ -112,6 +113,42 @@ class DungeonGenerationPropertyTest {
         Terrain terrain = floor.terrainAt(position);
         assertFalse(terrain.isPassable() || terrain.isDoor(),
                 "outer boundary must not be passable or door-like at " + position);
+    }
+
+    private static void assertRoomBoundsAndSeparation(Floor floor) {
+        List<Room> rooms = floor.rooms();
+        for (int i = 0; i < rooms.size(); i++) {
+            Room room = rooms.get(i);
+            assertTrue(room.left() >= 2 && room.top() >= 2
+                            && room.right() < floor.width() - 2
+                            && room.bottom() < floor.height() - 2,
+                    "room wall ring must remain inside the outer boundary: " + room.id());
+            for (Position wall : room.wallPositions()) {
+                assertTrue(floor.isInterior(wall),
+                        "room wall must remain inside the outer boundary: " + wall);
+            }
+            for (int j = i + 1; j < rooms.size(); j++) {
+                assertFalse(room.intersects(rooms.get(j), RoomPlacer.ROOM_MARGIN),
+                        "room wall rings must preserve the configured separation");
+            }
+        }
+    }
+
+    private static void assertShrineConstraints(Floor floor) {
+        List<Room> shrines = floor.rooms().stream()
+                .filter(room -> room.type() == RoomType.SHRINE)
+                .toList();
+        assertTrue(shrines.size() <= 1, "a generated floor contains at most one shrine");
+        for (Room shrine : shrines) {
+            assertFalse(shrine.role() == Room.Role.ENTRANCE || shrine.role() == Room.Role.EXIT);
+            assertTrue(shrine.width() >= 5 && shrine.height() >= 4,
+                    "a shrine must fit its altar and corner pillars");
+            assertEquals(Terrain.ALTAR, floor.terrainAt(shrine.center()));
+        }
+        assertEquals(
+                shrines.stream().map(Room::center).collect(java.util.stream.Collectors.toSet()),
+                Set.copyOf(floor.positionsOf(Terrain.ALTAR)),
+                "every generated altar must be the center of a shrine room");
     }
 
     private static Set<Position> reachableFrom(Floor floor, Position origin) {
@@ -224,6 +261,8 @@ class DungeonGenerationPropertyTest {
             assertTrue(room == null || room.role() == Room.Role.ORDINARY || room.role() == Room.Role.EXIT,
                     "traps must be in corridors or ordinary/exit rooms");
         }
+
+        assertShrineConstraints(floor);
 
         boolean trapdoorsForbidden = ResidentPlacer.bossFor(depth) != null
                 || depth == GameRules.FINAL_DEPTH - 1;
