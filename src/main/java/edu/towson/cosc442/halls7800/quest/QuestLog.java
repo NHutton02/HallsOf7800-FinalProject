@@ -83,7 +83,8 @@ public class QuestLog {
     public static int countQuestItems(Inventory pack, QuestItem.Kind kind) {
         return (int) pack.ofType(QuestItem.class).stream()
                 .filter(q -> q.kind() == kind)
-                .count();
+                .mapToInt(QuestItem::quantity)
+                .sum();
     }
 
     /**
