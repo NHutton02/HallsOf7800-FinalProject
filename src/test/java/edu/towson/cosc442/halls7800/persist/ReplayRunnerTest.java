@@ -76,9 +76,11 @@ class ReplayRunnerTest {
         List<String> stockBeforeSale = shopStockOf(original);
         String sale = original.sell(2);
         assertTrue(sale.startsWith("You sell"));
-        assertEquals("SELL:2", original.recording().get(original.recording().size() - 1));
+        RunRecord record = RunRecord.of(original);
+        assertEquals(1, Collections.frequency(record.actions(), "SELL:2"));
+        assertEquals("SELL:2", record.actions().get(record.actions().size() - 1));
 
-        GameSession restored = ReplayRunner.replay(RunRecord.of(original));
+        GameSession restored = ReplayRunner.replay(record);
 
         ReplayPropertyTest.StateSnapshot expected = ReplayPropertyTest.stateOf(original);
         ReplayPropertyTest.StateSnapshot actual = ReplayPropertyTest.stateOf(restored);
@@ -88,7 +90,9 @@ class ReplayRunnerTest {
                 () -> assertEquals(turnAtShop, original.turn(), "shop transactions must not advance turns"),
                 () -> assertEquals(stockBeforeSale.size() + 1, original.shop().stock().size()),
                 () -> assertEquals(shopStockOf(original), shopStockOf(restored)),
-                () -> assertEquals(original.isShopOpen(), restored.isShopOpen()));
+                () -> assertEquals(original.isShopOpen(), restored.isShopOpen()),
+                () -> assertEquals(record.actions(), restored.recording(),
+                        "the recorded sale must be replayed exactly once"));
     }
 
     @Test
@@ -232,15 +236,18 @@ class ReplayRunnerTest {
         List<Position> path = Pathfinder.findPath(
                 session.floor(), session.player().position(), tinkerer.position(), true, session::isOccupied);
         assertFalse(path.isEmpty(), "the Tinkerer must be reachable in the seeded Atrium");
+        int movementCommands = 0;
         for (int step = 0; step < path.size() - 1; step++) {
             Position next = path.get(step);
-            while (!session.player().position().equals(next)) {
+            while (!session.player().position().equals(next) && movementCommands < 100) {
                 Direction direction = Direction.toward(session.player().position(), next).orElseThrow();
                 assertTrue(session.submit(new MoveCommand(direction)).performed());
+                movementCommands++;
                 assertTrue(session.player().position().equals(next)
                         || session.floor().terrainAt(next) == edu.towson.cosc442.halls7800.world.Terrain.DOOR_OPEN,
                         "the deterministic route can only pause to open a closed door");
             }
+            assertTrue(movementCommands < 100, "the route to the Tinkerer must remain bounded");
             assertEquals(next, session.player().position());
         }
 
