@@ -82,7 +82,7 @@ public final class CombatResolver {
 
         EffectType inflicted = null;
         if (damage > 0 && defender.isAlive() && attack.onHitEffect() != null
-                && rng.nextInt(100) < attack.onHitPercent()) {
+                && rng.nextInt(100) < attack.onHitPercent() && afterShield > 0) {
             EffectManager.Outcome outcome = defender.applyEffect(attack.onHitEffect(),
                     attack.effectDuration(), attack.effectMagnitude());
             if (outcome == EffectManager.Outcome.APPLIED || outcome == EffectManager.Outcome.STACKED) {
