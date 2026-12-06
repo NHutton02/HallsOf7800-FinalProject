@@ -1,6 +1,7 @@
 package edu.towson.cosc442.halls7800.quest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import edu.towson.cosc442.halls7800.engine.DropCommand;
@@ -15,6 +16,7 @@ import edu.towson.cosc442.halls7800.entity.Npc;
 import edu.towson.cosc442.halls7800.quest.Quest.Id;
 import edu.towson.cosc442.halls7800.quest.Quest.State;
 import edu.towson.cosc442.halls7800.world.Position;
+import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -84,6 +86,49 @@ class QuestLogTest {
         assertTrue(game.player().inventory().ofType(Scroll.class).stream()
                 .anyMatch(scroll -> scroll.kind() == Scroll.Kind.REFACTORING));
         assertTrue(reward.contains("100 gold"));
+    }
+
+    @Test
+    void translationQuestTracksFiveDistinctScrollKindsAndRewardsCompletion() {
+        GameSession game = newGame();
+        Npc scribe = new Npc(Npc.Role.SCRIBE, new Position(1, 1));
+        Quest quest = game.quests().get(Id.TRANSLATION);
+        Conversations.talk(game, scribe);
+        int startingGold = game.player().gold();
+        var kinds = Arrays.stream(Scroll.Kind.values())
+                .filter(kind -> kind != Scroll.Kind.INTROSPECTION)
+                .limit(5)
+                .toList();
+        assertEquals(5, kinds.size());
+
+        assertEquals(0, quest.progress());
+        assertEquals(State.ACTIVE, quest.state());
+        for (int index = 0; index < kinds.size(); index++) {
+            Scroll.Kind kind = kinds.get(index);
+            assertTrue(game.identification().learn(kind));
+            game.quests().update(game);
+
+            assertEquals(index + 1, quest.progress());
+            assertEquals(index == 4 ? State.READY : State.ACTIVE, quest.state());
+            assertFalse(game.identification().learn(kind), "identifying a known kind is idempotent");
+            game.quests().update(game);
+            assertEquals(index + 1, quest.progress());
+        }
+
+        String reward = Conversations.talk(game, scribe);
+
+        assertEquals(State.COMPLETED, quest.state());
+        assertEquals(startingGold + Conversations.TRANSLATION_GOLD, game.player().gold());
+        assertTrue(game.identification().isKnown(Scroll.Kind.INTROSPECTION));
+        assertEquals(2, game.player().inventory().ofType(Scroll.class).stream()
+                .filter(scroll -> scroll.kind() == Scroll.Kind.INTROSPECTION)
+                .mapToInt(Scroll::quantity)
+                .sum());
+        assertTrue(reward.contains("Five scripts"));
+
+        Conversations.talk(game, scribe);
+        assertEquals(startingGold + Conversations.TRANSLATION_GOLD, game.player().gold(),
+                "completed translation rewards are not granted again");
     }
 
     private static GameSession newGame() {
